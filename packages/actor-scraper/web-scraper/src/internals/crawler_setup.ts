@@ -111,6 +111,14 @@ export class CrawlerSetup implements CrawlerSetupOptions {
             // Hooks run only in Node and often set cookies.
             preNavigationHooks: undefined,
             postNavigationHooks: undefined,
+            // Headers and payloads often carry credentials meant for a single site.
+            startUrls: input.startUrls?.map((source) => ({ ...source, headers: undefined, payload: undefined })),
+            globs: input.globs?.map((glob) =>
+                typeof glob === 'string' ? glob : { ...glob, headers: undefined, payload: undefined },
+            ),
+            pseudoUrls: input.pseudoUrls?.map((purl) =>
+                typeof purl === 'string' ? purl : { ...purl, headers: undefined, payload: undefined },
+            ),
         });
         this.env = Object.assign(Actor.getEnv(), {
             token: null,
