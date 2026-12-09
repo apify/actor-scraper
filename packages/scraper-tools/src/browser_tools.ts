@@ -24,6 +24,19 @@ export function wrapPageFunction(pageFunctionString: string, namespace: string) 
     window['${namespace}'].pageFunction = ${pageFunctionString}`;
 }
 
+const handleTokens = new WeakMap<Page, string>();
+
+/**
+ * Makes the handles created for the page from now on run only when called with the returned token
+ * as the first argument. `page.exposeFunction` puts a handle into every frame of the page, including
+ * frames embedded from other origins, so its random name does not limit who can call it.
+ */
+export async function createBrowserHandleToken(page: Page) {
+    const token = await createRandomHash();
+    handleTokens.set(page, token);
+    return token;
+}
+
 /**
  * Attaches the provided function to the Browser context
  * by exposing it via page.exposeFunction. Returns a string
@@ -32,7 +45,16 @@ export function wrapPageFunction(pageFunctionString: string, namespace: string) 
  */
 export async function createBrowserHandle(page: Page, fun: (...args: unknown[]) => unknown) {
     const handle = await createRandomHash();
-    await page.exposeFunction(handle, fun);
+    const token = handleTokens.get(page);
+    await page.exposeFunction(
+        handle,
+        token === undefined
+            ? fun
+            : (callerToken?: unknown, ...args: unknown[]) => {
+                  if (callerToken !== token) throw new Error('Browser handle called without its token.');
+                  return fun(...args);
+              },
+    );
     return handle;
 }
 

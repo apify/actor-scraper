@@ -700,6 +700,7 @@ export class CrawlerSetup implements CrawlerSetupOptions {
     }
 
     private async _injectBrowserHandles(page: Page, pageContext: PageContext) {
+        const token = await browserTools.createBrowserHandleToken(page);
         const saveSnapshotP = browserTools.createBrowserHandle(page, async () => browserTools.saveSnapshot({ page }));
         const skipLinksP = browserTools.createBrowserHandle(page, () => {
             pageContext.skipLinks = true;
@@ -748,6 +749,7 @@ export class CrawlerSetup implements CrawlerSetupOptions {
         ]);
 
         return {
+            token,
             saveSnapshot,
             skipLinks,
             globalStore,

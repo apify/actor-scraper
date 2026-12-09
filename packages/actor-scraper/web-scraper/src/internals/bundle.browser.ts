@@ -65,6 +65,7 @@ export function createBundle(apifyNamespace: string) {
                     value: unknown;
                     type: 'METHOD' | 'VALUE' | 'GETTER';
                 }>,
+                token: string,
             ) {
                 if (!config || typeof config !== 'object') {
                     throw new Error('NodeProxy: Parameter config of type Object must be provided.');
@@ -75,11 +76,11 @@ export function createBundle(apifyNamespace: string) {
                         // @ts-expect-error
                         this[key] = (...args: unknown[]) =>
                             // @ts-expect-error
-                            global[value](...args);
+                            global[value](token, ...args);
                     } else if (type === 'GETTER') {
                         Object.defineProperty(this, key, {
                             // @ts-expect-error
-                            get: () => global[value](),
+                            get: () => global[value](token),
                         });
                     } else if (type === 'VALUE') {
                         // @ts-expect-error
@@ -100,7 +101,8 @@ export function createBundle(apifyNamespace: string) {
                 value: unknown;
                 type: 'METHOD' | 'VALUE' | 'GETTER';
             }>,
-        ) => new NodeProxy(config);
+            token: string,
+        ) => new NodeProxy(config, token);
 
         const setup = Symbol('crawler-setup');
         const internalState = Symbol('request-internal-state');
@@ -132,7 +134,8 @@ export function createBundle(apifyNamespace: string) {
             constructor(options: ContextOptions) {
                 const { crawlerSetup, browserHandles, pageFunctionArguments } = options;
 
-                const createProxy = global[namespace].createNodeProxy;
+                const createProxy = (config: unknown) =>
+                    global[namespace].createNodeProxy(config, browserHandles.token);
 
                 // Private
                 this[setup] = crawlerSetup;
@@ -187,12 +190,12 @@ export function createBundle(apifyNamespace: string) {
 
             async saveSnapshot() {
                 const handle = this[internalState].browserHandles.saveSnapshot as string;
-                return global[handle]();
+                return global[handle](this[internalState].browserHandles.token);
             }
 
             async skipLinks() {
                 const handle = this[internalState].browserHandles.skipLinks as string;
-                return global[handle]();
+                return global[handle](this[internalState].browserHandles.token);
             }
 
             async enqueueRequest(
