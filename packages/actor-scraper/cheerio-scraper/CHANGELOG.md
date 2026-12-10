@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+
+## 3.0.25 (2026-12-10)
+
+### 🚀 Features
+
+- **cheerio-scraper:** Suggest UNBLOCKER proxy when pages get 403 (#388)
+
+
 ## 3.0.23 (2026-10-27)
 
 _Maintenance build: dependency updates, no user-facing changes._
