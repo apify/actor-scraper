@@ -500,7 +500,8 @@ export class CrawlerSetup implements CrawlerSetupOptions {
                 request,
                 response: {
                     status: response && response.status(),
-                    headers: response && response.headers(),
+                    // Sent into the page, where the site's own scripts can read it, so HttpOnly cookies stay out.
+                    headers: response && { ...response.headers(), 'set-cookie': undefined },
                 },
             },
         };
