@@ -32,6 +32,9 @@ RUN pnpm --config.inject-workspace-packages=true --filter actor-camoufox-scraper
 
 FROM apify/actor-node-playwright-camoufox:26-1.62.1@sha256:63c25bfff97ef8aa0cc0b3791d09b1b3edefe2226972070fc39dc33e8a9af29c
 
+# This digest ships Node 26.13.0; take the patched node from the official image until the base moves on.
+COPY --from=node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 /usr/local/bin/node /usr/local/bin/node
+
 # Base WORKDIR is /home/myuser and ships the Xvfb entrypoint plus the Camoufox binary in
 # ~/.cache/camoufox (outside node_modules). Replace only the template node_modules with the lean
 # production bundle (which carries the matching playwright + camoufox-js); the binary stays in the base.

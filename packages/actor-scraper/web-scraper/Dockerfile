@@ -27,6 +27,10 @@ RUN pnpm --config.inject-workspace-packages=true --filter actor-web-scraper depl
 
 FROM apify/actor-node-puppeteer-chrome:26-25.16.0@sha256:66b8d97f24e3706a70417465845b0169e9fed4522a4b86070ee71344e23f2885
 
+# Apify no longer rebuilds 26-25.16.0, which ships Node 26.12.1; take node from the official image until
+# the base moves on.
+COPY --from=node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 /usr/local/bin/node /usr/local/bin/node
+
 # Base WORKDIR is /home/myuser and ships Chrome plus the Xvfb entrypoint. Replace only the template
 # node_modules with the lean production bundle (which carries the matching puppeteer); Chrome itself
 # stays in the base image.
