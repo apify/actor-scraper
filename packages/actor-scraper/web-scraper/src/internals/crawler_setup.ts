@@ -37,6 +37,7 @@ import type { Input } from './consts.js';
 import { BreakpointLocation, CHROME_DEBUGGER_PORT, ProxyRotation, RunMode } from './consts.js';
 import { GlobalStore } from './global_store.js';
 import { createPageKeyValueStore } from './page_key_value_store.js';
+import { createPageRequestQueue } from './page_request_queue.js';
 
 const SESSION_STORE_NAME = 'APIFY-WEB-SCRAPER-SESSION-STORE';
 const REQUEST_QUEUE_INIT_FLAG_KEY = 'REQUEST_QUEUE_INITIALIZED';
@@ -47,6 +48,7 @@ const SCHEMA = JSON.parse(await readFile(new URL('../../INPUT_SCHEMA.json', impo
 
 interface PageContext {
     apifyNamespace: string;
+    request: Request;
     skipLinks: boolean;
     timers: {
         start: [number, number];
@@ -354,6 +356,7 @@ export class CrawlerSetup implements CrawlerSetupOptions {
             // Create a new page context with a new random key for Apify namespace.
             const pageContext: PageContext = {
                 apifyNamespace: await tools.createRandomHash(),
+                request,
                 skipLinks: false,
                 timers: { start },
             };
@@ -569,9 +572,13 @@ export class CrawlerSetup implements CrawlerSetupOptions {
          * POST-PROCESSING
          */
         const { pageFunctionResult, requestFromBrowser, pageFunctionError } = output;
-        // Merge requestFromBrowser into request to preserve modifications that
-        // may have been made in browser context.
-        Object.assign(request, requestFromBrowser);
+        // The site's own scripts share the page with the page function, so the request takes back
+        // only what a page function is meant to change, and the scraper's metadata stays as it was.
+        const { userData, noRetry, errorMessages } = requestFromBrowser;
+        request.userData = { ...userData, [META_KEY]: request.userData[META_KEY] };
+        request.noRetry = noRetry;
+        // The crawler pushes to it, and a failure there stops the whole crawl.
+        if (Array.isArray(errorMessages)) request.errorMessages = errorMessages;
 
         // Throw error from pageFunction, if any.
         if (pageFunctionError) throw tools.createError(pageFunctionError);
@@ -722,7 +729,11 @@ export class CrawlerSetup implements CrawlerSetupOptions {
             'exception',
         ]);
         const requestQueueP = this.requestQueue
-            ? browserTools.createBrowserHandlesForObject(page, this.requestQueue, ['addRequest'])
+            ? browserTools.createBrowserHandlesForObject(
+                  page,
+                  createPageRequestQueue(this.requestQueue, pageContext.request),
+                  ['addRequest'],
+              )
             : null;
         const keyValueStoreP = this.keyValueStore
             ? browserTools.createBrowserHandlesForObject(
