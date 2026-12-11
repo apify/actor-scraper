@@ -255,14 +255,27 @@ jobs:
         environment:
             name: automation
             deployment: false
+        permissions:
+            id-token: write
+            contents: read
         env:
             CHANGELOG_ENABLED: ${{ needs.resolve-matrix.outputs.changelog-enabled }}
         steps:
+            # Commits the changelogs to the protected default branch and creates the releases.
+            - name: Get Open Source Release Bot token
+              id: app-token
+              if: env.CHANGELOG_ENABLED == 'true'
+              uses: apify/actions/get-github-app-token@fdcde7e606040a4668377b94402d43f37acd5b19 # v1.15.0
+              with:
+                  app: apify-open-source-release-bot
+                  permissions: |
+                      contents: write
+
             - name: Check out ${{ github.ref_name }}
               if: env.CHANGELOG_ENABLED == 'true'
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               with:
-                  token: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+                  token: ${{ steps.app-token.outputs.token }}
 
             - name: Download the prepared changelogs
               if: env.CHANGELOG_ENABLED == 'true'
@@ -311,14 +324,14 @@ jobs:
               uses: apify/actions/signed-commit@v1.6.2
               with:
                   message: 'chore(release): update Actor changelogs [skip ci]'
-                  github-token: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+                  github-token: ${{ steps.app-token.outputs.token }}
                   add: 'packages/actor-scraper/*/CHANGELOG.md'
 
             - name: Create the GitHub releases
               if: steps.apply.outputs.applied != '' && steps.apply.outputs.applied != '0'
               env:
                   COMMIT_SHA: ${{ steps.commit.outputs.commit_long_sha }}
-                  GH_TOKEN: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+                  GH_TOKEN: ${{ steps.app-token.outputs.token }}
               run: |
                   set -euo pipefail
                   shopt -s nullglob
