@@ -46,15 +46,11 @@ export async function createBrowserHandleToken(page: Page) {
 export async function createBrowserHandle(page: Page, fun: (...args: unknown[]) => unknown) {
     const handle = await createRandomHash();
     const token = handleTokens.get(page);
-    await page.exposeFunction(
-        handle,
-        token === undefined
-            ? fun
-            : (callerToken?: unknown, ...args: unknown[]) => {
-                  if (callerToken !== token) throw new Error('Browser handle called without its token.');
-                  return fun(...args);
-              },
-    );
+    const funWithTokenCheck = (callerToken?: unknown, ...args: unknown[]) => {
+        if (callerToken !== token) throw new Error('Browser handle called without its token.');
+        return fun(...args);
+    };
+    await page.exposeFunction(handle, token === undefined ? fun : funWithTokenCheck);
     return handle;
 }
 
