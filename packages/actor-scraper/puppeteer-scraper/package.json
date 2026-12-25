@@ -6,15 +6,15 @@
     "type": "module",
     "dependencies": {
         "@apify/scraper-tools": "workspace:^",
-        "@crawlee/puppeteer": "^3.18.3",
+        "@crawlee/puppeteer": "^3.18.4",
         "apify": "^3.8.0",
         "idcac-playwright": "^0.2.0",
         "puppeteer": "25.16.0"
     },
     "devDependencies": {
         "@apify/tsconfig": "^0.2.0",
-        "@types/node": "^24.19.4",
-        "tsx": "^4.23.15",
+        "@types/node": "^24.19.5",
+        "tsx": "^4.23.16",
         "typescript": "~7.0.2"
     },
     "scripts": {
