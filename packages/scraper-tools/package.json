@@ -42,10 +42,10 @@
         "tslib": "^2.9.1"
     },
     "devDependencies": {
-        "@crawlee/browser-pool": "^3.18.3",
-        "@crawlee/core": "^3.18.3",
-        "@crawlee/types": "^3.18.3",
-        "@crawlee/utils": "^3.18.3",
+        "@crawlee/browser-pool": "^3.18.4",
+        "@crawlee/core": "^3.18.4",
+        "@crawlee/types": "^3.18.4",
+        "@crawlee/utils": "^3.18.4",
         "apify": "^3.8.0"
     },
     "peerDependencies": {
